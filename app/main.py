@@ -1,0 +1,155 @@
+"""Entry point: ties together the tray icon, settings window, model
+download and the voice listener. Tkinter owns the main thread; the tray
+icon and voice listener each run in their own background thread, and
+anything that touches Tk widgets from those threads is marshalled back via
+root.after(...)."""
+import threading
+import tkinter as tk
+from tkinter import messagebox
+
+from . import config as cfgmod
+from . import keysender
+from . import model_manager
+from . import window_guard
+from .listener import VoiceListener
+from .log import get_logger
+from .settings_gui import SettingsWindow
+from .tray import TrayApp
+
+log = get_logger()
+
+
+class App:
+    def __init__(self):
+        self.config = cfgmod.load_config()
+        self.root = tk.Tk()
+        self.root.withdraw()  # tray-only app, no main window
+        self.listener: VoiceListener | None = None
+        self.tray = TrayApp(
+            on_toggle_pause=self._toggle_pause,
+            on_open_settings=self._open_settings_from_tray,
+            on_quit=self._quit,
+        )
+
+    def run(self) -> None:
+        if not self.config.get("setup_complete"):
+            self.root.after(100, self._first_run)
+        else:
+            self.root.after(100, self._ensure_model_and_start)
+        threading.Thread(target=self.tray.run, daemon=True).start()
+        self.root.mainloop()
+
+    # --- First run / settings ---
+    def _first_run(self) -> None:
+        messagebox.showinfo(
+            "WoW MultiFish - Setup",
+            "Let's set up your voice fishing key.\n\n"
+            "1. Pick the WoW Forever window.\n"
+            "2. Choose your keyword (default: fish).\n"
+            "3. Press the same key you've bound as your fishing addon's "
+            "Fishing Key.\n"
+            "4. Pick your microphone.\n\n"
+            "This first run also downloads a small (~40MB) offline speech "
+            "model - nothing you say is ever sent anywhere.",
+        )
+        self._open_settings(after_save=self._ensure_model_and_start)
+
+    def _open_settings_from_tray(self) -> None:
+        self.root.after(0, lambda: self._open_settings(after_save=self._apply_live_config))
+
+    def _open_settings(self, after_save=None) -> None:
+        win = SettingsWindow(
+            self.root, self.config, on_save=lambda cfg: self._on_settings_saved(cfg, after_save)
+        )
+        win.grab_set()
+
+    def _on_settings_saved(self, cfg: dict, after_save) -> None:
+        self.config = cfg
+        if after_save:
+            after_save()
+
+    def _apply_live_config(self) -> None:
+        if self.listener:
+            self.listener.set_keyword(self.config["keyword"])
+
+    # --- Model + listener lifecycle ---
+    def _ensure_model_and_start(self) -> None:
+        if self.listener:
+            return  # already running, just reconfigured
+        dialog = tk.Toplevel(self.root)
+        dialog.title("WoW MultiFish")
+        dialog.resizable(False, False)
+        tk.Label(
+            dialog, text="Preparing speech model (first run only)...", padx=24, pady=24
+        ).pack()
+        dialog.update()
+
+        def _work():
+            try:
+                path = model_manager.ensure_model()
+            except Exception as exc:
+                log.exception("Model setup failed")
+                self.root.after(0, lambda: self._model_failed(dialog, exc))
+                return
+            self.root.after(0, lambda: self._model_ready(dialog, path))
+
+        threading.Thread(target=_work, daemon=True).start()
+
+    def _model_failed(self, dialog: tk.Toplevel, exc: Exception) -> None:
+        dialog.destroy()
+        messagebox.showerror(
+            "WoW MultiFish", f"Could not prepare the speech model:\n{exc}"
+        )
+
+    def _model_ready(self, dialog: tk.Toplevel, model_path) -> None:
+        dialog.destroy()
+        self._start_listener(model_path)
+
+    def _start_listener(self, model_path) -> None:
+        self.listener = VoiceListener(
+            model_path,
+            self.config["keyword"],
+            device=self.config.get("mic_device"),
+            on_detect=self._on_keyword_detected,
+            on_status=self._on_listener_status,
+        )
+        self.listener.start()
+
+    # --- Listener callbacks (run on the listener's background thread) ---
+    def _on_keyword_detected(self, text: str) -> None:
+        log.info("Keyword matched in: %s", text)
+        if window_guard.is_target_foreground(
+            self.config.get("target_process"), self.config.get("target_title")
+        ):
+            keysender.press_key(
+                self.config["key_scan_code"], self.config.get("key_extended", False)
+            )
+            log.info("Sent key press (WoW Forever focused)")
+        else:
+            log.info("Ignored - WoW Forever is not the focused window")
+
+    def _on_listener_status(self, status: str) -> None:
+        self.root.after(0, lambda: self.tray.set_status(status))
+
+    # --- Tray actions ---
+    def _toggle_pause(self) -> None:
+        if not self.listener:
+            return
+        if self.listener.is_paused():
+            self.listener.resume()
+        else:
+            self.listener.pause()
+
+    def _quit(self) -> None:
+        if self.listener:
+            self.listener.stop()
+        self.tray.stop()
+        self.root.after(0, self.root.quit)
+
+
+def main() -> None:
+    App().run()
+
+
+if __name__ == "__main__":
+    main()
