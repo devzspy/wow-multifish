@@ -30,6 +30,17 @@ class SettingsWindow(tk.Toplevel):
         self._build_buttons()
         self._refresh_windows()
 
+    def _safe_update(self, fn) -> None:
+        """Run fn() on the Tk thread, but only if this window is still open.
+
+        Background threads (keyword test, key capture) can outlive the
+        window if the user closes it before they finish - without this
+        guard their self.after(...) callback would hit a destroyed widget
+        and raise TclError.
+        """
+        if self.winfo_exists():
+            fn()
+
     # --- 1. Target window ---
     def _build_window_section(self) -> None:
         frame = ttk.LabelFrame(self, text="1. Which window is WoW Forever?")
@@ -85,10 +96,10 @@ class SettingsWindow(tk.Toplevel):
             threading.Event().wait(5)
             vl.stop()
         except Exception as exc:  # pragma: no cover - surfaced to the user instead
-            self.after(0, lambda: self.test_label.config(text=f"Error: {exc}"))
+            self.after(0, lambda: self._safe_update(lambda: self.test_label.config(text=f"Error: {exc}")))
             return
         msg = f'Heard: "{heard["text"]}"' if heard["text"] else "Didn't catch that - try again."
-        self.after(0, lambda: self.test_label.config(text=msg))
+        self.after(0, lambda: self._safe_update(lambda: self.test_label.config(text=msg)))
 
     # --- 3. Key binding ---
     def _build_key_section(self) -> None:
@@ -110,12 +121,12 @@ class SettingsWindow(tk.Toplevel):
         result = keycapture.capture_next_key(timeout=10)
         if not result:
             fallback = self.config_data.get("key_display_name", "space")
-            self.after(0, lambda: self.key_display.set(fallback))
+            self.after(0, lambda: self._safe_update(lambda: self.key_display.set(fallback)))
             return
         self.config_data["key_scan_code"] = result["scan_code"]
         self.config_data["key_extended"] = result["extended"]
         self.config_data["key_display_name"] = result["name"]
-        self.after(0, lambda: self.key_display.set(result["name"]))
+        self.after(0, lambda: self._safe_update(lambda: self.key_display.set(result["name"])))
 
     # --- 4. Microphone ---
     def _build_mic_section(self) -> None:
