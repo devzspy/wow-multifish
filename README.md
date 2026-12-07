@@ -32,11 +32,33 @@ Because WoW's addon scripting has no microphone access at all, this has to
 be a separate desktop app rather than an in-game addon - there's nothing to
 install inside WoW itself.
 
+## Alternatives
+
+This app is intentionally tiny - one keyword, one key, one target window.
+If you want more flexibility (multiple voice commands, other games, more
+control over recognition), these general-purpose voice-control tools solve
+the same underlying problem and are both well established:
+
+- **[Talon Voice](https://talonvoice.com/)** - free. Built for voice-driven
+  computer control generally (including coding and gaming), so it can do
+  far more than one keyword, but there's more of a learning curve to its
+  config/scripting model.
+- **[VoiceAttack](https://voiceattack.com/)** - roughly $10 (free trial
+  available). Pure GUI, no scripting required - define a voice command and
+  a key press in a few clicks, with built-in support for scoping commands
+  to a specific game window.
+
+Either can replicate what this app does (say a word, press a key, only
+while a chosen window is focused) in a few minutes of setup. This project
+exists for players who'd rather not install/learn a general tool or pay for
+one just for this - pick whichever fits you best.
+
 ## Getting started
 
-1. Download `WoWMultiFish.exe` from the latest
-   [release](../../releases) and run it. No installer, nothing else to set
-   up.
+1. Download `WoWMultiFish.exe` from the
+   ["latest" release](../../releases/tag/latest) and run it. No installer,
+   nothing else to set up. That release is rebuilt automatically from `main`
+   on every change, so it always reflects the current code.
 2. On first launch it'll walk you through: picking your WoW Forever window,
    your keyword, your fishing key, and your microphone. It'll also download
    the speech model (~40MB, one time only).

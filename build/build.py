@@ -21,6 +21,12 @@ def main() -> None:
         "WoWMultiFish",
         "--onefile",
         "--windowed",
+        # vosk and sounddevice both ship native binaries (libvosk / portaudio)
+        # that PyInstaller's import analysis doesn't pick up on its own.
+        "--collect-all",
+        "vosk",
+        "--collect-data",
+        "sounddevice",
         "--distpath",
         str(ROOT / "dist"),
         "--workpath",
