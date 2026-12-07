@@ -26,9 +26,10 @@ _LABELS = {
 
 
 class TrayApp:
-    def __init__(self, on_toggle_pause, on_open_settings, on_quit):
+    def __init__(self, on_toggle_pause, on_open_settings, on_show_window, on_quit):
         self.on_toggle_pause = on_toggle_pause
         self.on_open_settings = on_open_settings
+        self.on_show_window = on_show_window
         self.on_quit = on_quit
         self.status = "listening"
         self.icon = pystray.Icon(
@@ -40,6 +41,9 @@ class TrayApp:
 
     def _build_menu(self) -> pystray.Menu:
         return pystray.Menu(
+            pystray.MenuItem(
+                "Show window", lambda icon, item: self.on_show_window(), default=True
+            ),
             pystray.MenuItem(
                 lambda item: "Resume listening" if self.status == "paused" else "Pause listening",
                 lambda icon, item: self.on_toggle_pause(),

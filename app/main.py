@@ -13,6 +13,7 @@ from . import model_manager
 from . import window_guard
 from .listener import VoiceListener
 from .log import get_logger
+from .main_window import MainWindow
 from .settings_gui import SettingsWindow
 from .tray import TrayApp
 
@@ -23,12 +24,18 @@ class App:
     def __init__(self):
         self.config = cfgmod.load_config()
         self.root = tk.Tk()
-        self.root.withdraw()  # tray-only app, no main window
         self.listener: VoiceListener | None = None
         self.tray = TrayApp(
             on_toggle_pause=self._toggle_pause,
             on_open_settings=self._open_settings_from_tray,
+            on_show_window=self._show_window,
             on_quit=self._quit,
+        )
+        self.main_window = MainWindow(
+            self.root,
+            self.config,
+            on_toggle_pause=self._toggle_pause,
+            on_open_settings=self._open_settings_from_tray,
         )
 
     def run(self) -> None:
@@ -65,8 +72,12 @@ class App:
 
     def _on_settings_saved(self, cfg: dict, after_save) -> None:
         self.config = cfg
+        self.main_window.set_config(cfg)
         if after_save:
             after_save()
+
+    def _show_window(self) -> None:
+        self.root.after(0, self.main_window.show)
 
     def _apply_live_config(self) -> None:
         if self.listener:
@@ -130,6 +141,7 @@ class App:
 
     def _on_listener_status(self, status: str) -> None:
         self.root.after(0, lambda: self.tray.set_status(status))
+        self.root.after(0, lambda: self.main_window.set_status(status))
 
     # --- Tray actions ---
     def _toggle_pause(self) -> None:
