@@ -160,6 +160,11 @@ class App:
 
 
 def main() -> None:
+    from . import single_instance
+
+    if not single_instance.acquire():
+        single_instance.notify_already_running()
+        return
     App().run()
 
 
