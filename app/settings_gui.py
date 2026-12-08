@@ -9,6 +9,7 @@ from tkinter import ttk
 
 from . import config as cfgmod
 from . import keycapture
+from . import sounds
 from . import window_picker
 
 
@@ -83,6 +84,7 @@ class SettingsWindow(tk.Toplevel):
 
         def _on_detect(text):
             heard["text"] = text
+            sounds.play_heard()
 
         try:
             model_path = model_manager.ensure_model()

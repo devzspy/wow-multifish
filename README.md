@@ -21,7 +21,11 @@ input method from "press a key" to "say a word."
    Key (default: Space).
 4. Whenever you say the keyword *while WoW Forever is the focused window*,
    the app sends that key press to the game - exactly as if you'd pressed
-   it yourself.
+   it yourself. You'll hear a short confirmation beep every time the
+   keyword is recognized, regardless of what happens in-game next - so if
+   you miss a fish, the beep tells you whether it's worth adjusting your
+   keyword/mic (no beep = it never heard you) or just bad timing (beep
+   played, fish got away anyway).
 
 Speech recognition runs **entirely offline** on your own PC (via
 [Vosk](https://alphacephei.com/vosk/)) - nothing you say is sent over the
@@ -75,6 +79,11 @@ settings, or quit.
 
 ## Troubleshooting
 
+- **Did it even hear me?** Listen for the confirmation beep - it plays on
+  every recognized keyword, win or lose. No beep means the recognizer
+  never caught it (try a more distinct keyword or check your mic); a beep
+  with no result in-game means it heard you fine and something else
+  (timing, window focus) is the issue.
 - **Nothing happens when I say the keyword.** Make sure WoW Forever is the
   focused window - the app deliberately ignores the keyword everywhere
   else, so it won't fire while you're alt-tabbed or talking to someone.

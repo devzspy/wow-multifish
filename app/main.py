@@ -15,6 +15,7 @@ from .listener import VoiceListener
 from .log import get_logger
 from .main_window import MainWindow
 from .settings_gui import SettingsWindow
+from . import sounds
 from .tray import TrayApp
 
 log = get_logger()
@@ -129,6 +130,7 @@ class App:
     # --- Listener callbacks (run on the listener's background thread) ---
     def _on_keyword_detected(self, text: str) -> None:
         log.info("Keyword matched in: %s", text)
+        sounds.play_heard()
         if window_guard.is_target_foreground(
             self.config.get("target_process"), self.config.get("target_title")
         ):
