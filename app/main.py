@@ -5,11 +5,13 @@ anything that touches Tk widgets from those threads is marshalled back via
 root.after(...)."""
 import threading
 import tkinter as tk
+import webbrowser
 from tkinter import messagebox
 
 from . import config as cfgmod
 from . import keysender
 from . import model_manager
+from . import updater
 from . import window_guard
 from .listener import VoiceListener
 from .log import get_logger
@@ -17,6 +19,7 @@ from .main_window import MainWindow
 from .settings_gui import SettingsWindow
 from . import sounds
 from .tray import TrayApp
+from .version import APP_VERSION
 
 log = get_logger()
 
@@ -31,6 +34,7 @@ class App:
             on_open_settings=self._open_settings_from_tray,
             on_show_window=self._show_window,
             on_quit=self._quit,
+            on_check_updates=lambda: self._check_for_updates(silent=False),
         )
         self.main_window = MainWindow(
             self.root,
@@ -44,6 +48,7 @@ class App:
             self.root.after(100, self._first_run)
         else:
             self.root.after(100, self._ensure_model_and_start)
+        self.root.after(3000, lambda: self._check_for_updates(silent=True))
         threading.Thread(target=self.tray.run, daemon=True).start()
         self.root.mainloop()
 
@@ -144,6 +149,26 @@ class App:
     def _on_listener_status(self, status: str) -> None:
         self.root.after(0, lambda: self.tray.set_status(status))
         self.root.after(0, lambda: self.main_window.set_status(status))
+
+    # --- Update check ---
+    def _check_for_updates(self, *, silent: bool) -> None:
+        threading.Thread(target=self._run_update_check, args=(silent,), daemon=True).start()
+
+    def _run_update_check(self, silent: bool) -> None:
+        result = updater.check_for_update()
+        self.root.after(0, lambda: self._show_update_result(result, silent))
+
+    def _show_update_result(self, result, silent: bool) -> None:
+        if result:
+            version, url = result
+            if messagebox.askyesno(
+                "WoW MultiFish - Update available",
+                f"Version {version} is available (you're on {APP_VERSION}).\n\n"
+                "Open the download page?",
+            ):
+                webbrowser.open(url)
+        elif not silent:
+            messagebox.showinfo("WoW MultiFish", f"You're up to date (v{APP_VERSION}).")
 
     # --- Tray actions ---
     def _toggle_pause(self) -> None:

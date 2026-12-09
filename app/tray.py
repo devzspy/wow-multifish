@@ -26,11 +26,19 @@ _LABELS = {
 
 
 class TrayApp:
-    def __init__(self, on_toggle_pause, on_open_settings, on_show_window, on_quit):
+    def __init__(
+        self,
+        on_toggle_pause,
+        on_open_settings,
+        on_show_window,
+        on_quit,
+        on_check_updates,
+    ):
         self.on_toggle_pause = on_toggle_pause
         self.on_open_settings = on_open_settings
         self.on_show_window = on_show_window
         self.on_quit = on_quit
+        self.on_check_updates = on_check_updates
         self.status = "listening"
         self.icon = pystray.Icon(
             "wowmultifish",
@@ -49,6 +57,9 @@ class TrayApp:
                 lambda icon, item: self.on_toggle_pause(),
             ),
             pystray.MenuItem("Settings...", lambda icon, item: self.on_open_settings()),
+            pystray.MenuItem(
+                "Check for updates...", lambda icon, item: self.on_check_updates()
+            ),
             pystray.MenuItem("Quit", lambda icon, item: self.on_quit()),
         )
 

@@ -7,6 +7,9 @@ only thing that actually exits.
 import tkinter as tk
 from tkinter import ttk
 
+from .changelog_window import show_changelog
+from .version import APP_VERSION
+
 _STATUS_LABELS = {"listening": "Listening", "paused": "Paused", "error": "Error - check log"}
 
 
@@ -15,7 +18,7 @@ class MainWindow:
         self.root = root
         self.on_toggle_pause = on_toggle_pause
 
-        root.title("WoW MultiFish")
+        root.title(f"WoW MultiFish v{APP_VERSION}")
         root.resizable(False, False)
         root.protocol("WM_DELETE_WINDOW", self.hide)
 
@@ -39,6 +42,9 @@ class MainWindow:
         ttk.Button(button_row, text="Settings...", command=on_open_settings).pack(
             side="left", padx=(8, 0)
         )
+        ttk.Button(
+            button_row, text="What's new", command=lambda: show_changelog(self.root)
+        ).pack(side="left", padx=(8, 0))
 
         self.set_config(config)
 

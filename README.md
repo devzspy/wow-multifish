@@ -36,6 +36,16 @@ Because WoW's addon scripting has no microphone access at all, this has to
 be a separate desktop app rather than an in-game addon - there's nothing to
 install inside WoW itself.
 
+## Updates and changelog
+
+Each release is tagged with a version (e.g. `v1.0.0`) and listed in
+[CHANGELOG.md](CHANGELOG.md). The app checks GitHub for a newer release
+a few seconds after it starts, and again any time you choose "Check for
+updates..." from the tray menu - if one is found, it asks whether to
+open the download page. It never downloads or installs anything on its
+own; you always decide. See what changed at any point from the "What's
+new" button in the main window.
+
 ## Alternatives
 
 This app is intentionally tiny - one keyword, one key, one target window.
@@ -60,9 +70,8 @@ one just for this - pick whichever fits you best.
 ## Getting started
 
 1. Download `WoWMultiFish.exe` from the
-   ["latest" release](../../releases/tag/latest) and run it. No installer,
-   nothing else to set up. That release is rebuilt automatically from `main`
-   on every change, so it always reflects the current code.
+   [latest release](../../releases/latest) and run it. No installer,
+   nothing else to set up.
 2. On first launch it'll walk you through: picking your WoW Forever window,
    your keyword, your fishing key, and your microphone. It'll also download
    the speech model (~40MB, one time only).

@@ -1,0 +1,33 @@
+# Changelog
+
+All notable changes to WoW MultiFish are documented here. Version
+numbers match GitHub release tags (e.g. version `1.0.0` is tagged
+`v1.0.0`).
+
+This file is also bundled into the app itself - see "What's new" in the
+main window.
+
+## [1.0.0] - 2026-12-09
+
+First tagged release. Everything up to this point had shipped under a
+single rolling "latest" build; from here on each release gets its own
+version and changelog entry.
+
+### Added
+- In-app update check: on startup the app checks GitHub for a newer
+  release and asks whether to open the download page - it never
+  downloads or installs anything on its own, so you always decide.
+- "What's new" button in the main window, showing this changelog
+  without having to visit GitHub.
+- Confirmation beep when the keyword is recognized, so you can tell
+  "heard but missed the fish" apart from "never heard at all."
+- Single-instance guard: launching a second copy now shows a notice
+  instead of silently running two copies side by side.
+- Persistent status window alongside the tray icon.
+- GitHub Actions workflow that builds and publishes a release
+  automatically.
+
+### Changed
+- Releases are now tagged per version (e.g. `v1.0.0`) instead of a
+  single rolling `latest` build, so the in-app update checker has a
+  real version to compare against.

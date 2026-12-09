@@ -1,8 +1,11 @@
 name: Build and release
 
-# Every push to main rebuilds WoWMultiFish.exe and publishes it to a single
-# rolling "latest" GitHub release, so there's always a current build to
-# download without anyone having to cut a version tag by hand.
+# Each push to main is checked against the version in app/version.py.
+# If that version hasn't been released yet, this builds WoWMultiFish.exe
+# and publishes it as a new tagged GitHub release (vX.Y.Z), with release
+# notes pulled from CHANGELOG.md. A push that doesn't bump the version is
+# a no-op here - bump app/version.py and add a matching CHANGELOG.md
+# entry to cut a release.
 on:
   push:
     branches: [main]
@@ -21,19 +24,44 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Read version
+        id: version
+        shell: bash
+        run: |
+          VERSION=$(python -c "import re,pathlib; print(re.search(r'APP_VERSION = \"(.+)\"', pathlib.Path('app/version.py').read_text()).group(1))")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Check whether this version is already released
+        id: check
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ steps.version.outputs.tag }}" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Install dependencies
+        if: steps.check.outputs.exists == 'false'
         run: pip install -r requirements.txt
 
       - name: Build exe
+        if: steps.check.outputs.exists == 'false'
         run: python build/build.py
 
+      - name: Extract release notes
+        if: steps.check.outputs.exists == 'false'
+        shell: bash
+        run: python build/extract_changelog.py "${{ steps.version.outputs.version }}" > release_notes.md
+
       - name: Publish release
+        if: steps.check.outputs.exists == 'false'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: latest
-          name: Latest build
-          prerelease: true
-          body: |
-            Automatically built from the latest `main` (${{ github.sha }}).
-            Download `WoWMultiFish.exe` below.
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: ${{ steps.version.outputs.tag }}
+          body_path: release_notes.md
           files: dist/WoWMultiFish.exe

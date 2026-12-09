@@ -5,6 +5,7 @@ Run from anywhere:
 
 Output lands in dist/WoWMultiFish.exe
 """
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -27,6 +28,10 @@ def main() -> None:
         "vosk",
         "--collect-data",
         "sounddevice",
+        # Bundled so the in-app "What's new" viewer has something to read
+        # (changelog.py resolves this via sys._MEIPASS when frozen).
+        "--add-data",
+        f"{ROOT / 'CHANGELOG.md'}{os.pathsep}.",
         "--distpath",
         str(ROOT / "dist"),
         "--workpath",
