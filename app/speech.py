@@ -5,10 +5,17 @@ audio file, just the OS's own speech engine, invoked through PowerShell.
 import subprocess
 import threading
 
+from .log import get_logger
+
+log = get_logger()
+
 _CREATE_NO_WINDOW = 0x08000000
+# Wrapped in a script block (`& { ... }`) so the trailing argument is
+# passed in as $args - plain `-Command "...$args[0]" phrase` appends
+# "phrase" as literal script text instead and fails to parse.
 _SPEAK_SCRIPT = (
-    "Add-Type -AssemblyName System.Speech; "
-    "(New-Object System.Speech.Synthesis.SpeechSynthesizer).Speak($args[0])"
+    "& { Add-Type -AssemblyName System.Speech; "
+    "(New-Object System.Speech.Synthesis.SpeechSynthesizer).Speak($args[0]) }"
 )
 
 
@@ -24,11 +31,14 @@ def say(phrase: str) -> None:
 
 def _speak(phrase: str) -> None:
     try:
-        subprocess.run(
+        result = subprocess.run(
             ["powershell", "-NoProfile", "-NonInteractive", "-Command", _SPEAK_SCRIPT, phrase],
             creationflags=_CREATE_NO_WINDOW,
-            check=False,
+            capture_output=True,
+            text=True,
             timeout=10,
         )
+        if result.returncode != 0:
+            log.warning("Text-to-speech failed (exit %s): %s", result.returncode, result.stderr.strip())
     except Exception:
-        pass
+        log.exception("Text-to-speech failed")

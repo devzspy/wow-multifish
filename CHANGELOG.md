@@ -7,6 +7,15 @@ numbers match GitHub release tags (e.g. version `1.0.0` is tagged
 This file is also bundled into the app itself - see "What's new" in the
 main window.
 
+## [1.2.1] - 2026-12-19
+
+### Fixed
+- The "Recast" reminder never actually spoke: PowerShell was silently
+  failing to parse the phrase as an argument (fixed by passing it into a
+  script block instead), and the failure was swallowed without logging
+  it. It now speaks correctly, and a future failure would show up in the
+  log instead of going unnoticed.
+
 ## [1.2.0] - 2026-12-19
 
 ### Added
