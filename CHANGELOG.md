@@ -7,6 +7,12 @@ numbers match GitHub release tags (e.g. version `1.0.0` is tagged
 This file is also bundled into the app itself - see "What's new" in the
 main window.
 
+## [1.3.0] - 2026-12-19
+
+### Added
+- Live lure timer countdown in the main window, for anyone who keeps it
+  open on the side instead of relying on the expiry beep alone.
+
 ## [1.2.1] - 2026-12-19
 
 ### Fixed

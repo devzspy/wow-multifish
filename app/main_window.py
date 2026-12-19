@@ -24,6 +24,7 @@ class MainWindow:
 
         self.status_var = tk.StringVar(value="Starting...")
         self.info_var = tk.StringVar()
+        self.lure_var = tk.StringVar(value="Lure timer: not active")
 
         frame = ttk.Frame(root, padding=16)
         frame.pack(fill="both", expand=True)
@@ -32,8 +33,10 @@ class MainWindow:
             anchor="w"
         )
         ttk.Label(frame, textvariable=self.info_var, justify="left").pack(
-            anchor="w", pady=(4, 12)
+            anchor="w", pady=(4, 8)
         )
+        self.lure_label = ttk.Label(frame, textvariable=self.lure_var)
+        self.lure_label.pack(anchor="w", pady=(0, 12))
 
         button_row = ttk.Frame(frame)
         button_row.pack(fill="x")
@@ -51,6 +54,15 @@ class MainWindow:
     def set_status(self, status: str) -> None:
         self.status_var.set(_STATUS_LABELS.get(status, status))
         self.pause_button.config(text="Resume" if status == "paused" else "Pause")
+
+    def set_lure_status(self, remaining_seconds: float | None) -> None:
+        if remaining_seconds is None:
+            self.lure_var.set("Lure timer: not active")
+            self.lure_label.config(foreground="")
+        else:
+            minutes, seconds = divmod(int(remaining_seconds), 60)
+            self.lure_var.set(f"Lure timer: {minutes}:{seconds:02d} remaining")
+            self.lure_label.config(foreground="#b35900")
 
     def set_config(self, config: dict) -> None:
         target = config.get("target_title") or config.get("target_process") or "(not set)"

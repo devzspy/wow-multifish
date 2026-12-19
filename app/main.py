@@ -54,8 +54,14 @@ class App:
         else:
             self.root.after(100, self._ensure_model_and_start)
         self.root.after(3000, lambda: self._check_for_updates(silent=True))
+        self.root.after(0, self._tick_lure_display)
         threading.Thread(target=self.tray.run, daemon=True).start()
         self.root.mainloop()
+
+    # --- Lure timer display (main window's live countdown) ---
+    def _tick_lure_display(self) -> None:
+        self.main_window.set_lure_status(self.lure_timer.remaining_seconds())
+        self.root.after(1000, self._tick_lure_display)
 
     # --- First run / settings ---
     def _first_run(self) -> None:

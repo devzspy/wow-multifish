@@ -29,7 +29,9 @@ input method from "press a key" to "say a word."
 5. Say "lure five" or "lure ten" any time you apply a 5- or 10-minute
    fishing lure, and the app will alert you with a distinct low tone when
    that buff is about to run out - so you know to reapply it without
-   having to watch the clock yourself.
+   having to watch the clock yourself. The main window also shows a live
+   countdown while a lure timer is running, if you keep it open on the
+   side.
 6. If 32 seconds pass without hearing your keyword again, the app
    speaks "Recast" out loud - a nudge for when a cast quietly expired
    without a bite and you didn't notice. It keeps nudging every 32
