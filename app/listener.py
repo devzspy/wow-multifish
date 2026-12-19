@@ -19,6 +19,12 @@ log = get_logger()
 SAMPLE_RATE = 16000
 TRIGGER_COOLDOWN_SECONDS = 1.0
 
+# Fixed vocabulary for the lure-timer command ("lure five" / "lure ten") -
+# not user-configurable like the fishing keyword, since it maps directly
+# to the two buff durations fishing lures actually come in.
+LURE_WORD = "lure"
+LURE_MINUTES_BY_WORD = {"five": 5, "ten": 10}
+
 
 class VoiceListener:
     def __init__(
@@ -28,18 +34,21 @@ class VoiceListener:
         device=None,
         on_detect: Optional[Callable[[str], None]] = None,
         on_status: Optional[Callable[[str], None]] = None,
+        on_lure: Optional[Callable[[int], None]] = None,
     ):
         self.model = Model(str(model_path))
         self.keyword = keyword.lower().strip()
         self.device = device
         self.on_detect = on_detect
         self.on_status = on_status
+        self.on_lure = on_lure
 
         self._stop_event = threading.Event()
         self._paused = threading.Event()
         self._audio_q: "queue.Queue[bytes]" = queue.Queue()
         self._thread: Optional[threading.Thread] = None
         self._last_trigger = 0.0
+        self._last_lure_trigger = 0.0
 
     def set_keyword(self, keyword: str) -> None:
         self.keyword = keyword.lower().strip()
@@ -68,7 +77,10 @@ class VoiceListener:
         self._stop_event.set()
 
     def _make_recognizer(self) -> KaldiRecognizer:
-        grammar = json.dumps([self.keyword, "[unk]"])
+        words = {LURE_WORD, *LURE_MINUTES_BY_WORD.keys()}
+        if self.keyword:
+            words.add(self.keyword)
+        grammar = json.dumps([*words, "[unk]"])
         return KaldiRecognizer(self.model, SAMPLE_RATE, grammar)
 
     def _audio_callback(self, indata, _frames, _time_info, status):
@@ -101,13 +113,22 @@ class VoiceListener:
                     text = json.loads(rec.Result()).get("text", "")
                     if text:
                         log.info("Recognized: %s", text)
-                    if self.keyword and self.keyword in text.split():
+                    words = text.split()
+                    if self.keyword and self.keyword in words:
                         now = time.monotonic()
-                        if now - self._last_trigger < TRIGGER_COOLDOWN_SECONDS:
-                            continue
-                        self._last_trigger = now
-                        if self.on_detect:
-                            self.on_detect(text)
+                        if now - self._last_trigger >= TRIGGER_COOLDOWN_SECONDS:
+                            self._last_trigger = now
+                            if self.on_detect:
+                                self.on_detect(text)
+                    if LURE_WORD in words and self.on_lure:
+                        minutes = next(
+                            (m for w, m in LURE_MINUTES_BY_WORD.items() if w in words), None
+                        )
+                        if minutes:
+                            now = time.monotonic()
+                            if now - self._last_lure_trigger >= TRIGGER_COOLDOWN_SECONDS:
+                                self._last_lure_trigger = now
+                                self.on_lure(minutes)
         except Exception:
             log.exception("Voice listener crashed")
             if self.on_status:

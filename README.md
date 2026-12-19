@@ -26,6 +26,10 @@ input method from "press a key" to "say a word."
    you miss a fish, the beep tells you whether it's worth adjusting your
    keyword/mic (no beep = it never heard you) or just bad timing (beep
    played, fish got away anyway).
+5. Say "lure five" or "lure ten" any time you apply a 5- or 10-minute
+   fishing lure, and the app will alert you with a distinct low tone when
+   that buff is about to run out - so you know to reapply it without
+   having to watch the clock yourself.
 
 Speech recognition runs **entirely offline** on your own PC (via
 [Vosk](https://alphacephei.com/vosk/)) - nothing you say is sent over the
@@ -106,6 +110,11 @@ settings, or quit.
 - **The key I pressed didn't get captured.** Try running the app as
   Administrator - this is sometimes needed for low-level keyboard capture,
   though not for sending keys to the game.
+- **The lure timer didn't start, or the expiry alert didn't play.** "Lure
+  five"/"lure ten" is a fixed phrase (not configurable like the fishing
+  keyword) and, like the fishing keyword, only fires while WoW Forever is
+  the focused window. Saying "lure" and the number as one phrase works
+  more reliably than pausing between them.
 - A rotating log file lives at
   `%LOCALAPPDATA%\WoWMultiFish\app.log` if you want to see exactly what was
   recognized and when.

@@ -15,6 +15,7 @@ from . import updater
 from . import window_guard
 from .listener import VoiceListener
 from .log import get_logger
+from .lure_timer import LureTimer
 from .main_window import MainWindow
 from .settings_gui import SettingsWindow
 from . import sounds
@@ -29,6 +30,7 @@ class App:
         self.config = cfgmod.load_config()
         self.root = tk.Tk()
         self.listener: VoiceListener | None = None
+        self.lure_timer = LureTimer(on_expire=self._on_lure_expired)
         self.tray = TrayApp(
             on_toggle_pause=self._toggle_pause,
             on_open_settings=self._open_settings_from_tray,
@@ -129,6 +131,7 @@ class App:
             device=self.config.get("mic_device"),
             on_detect=self._on_keyword_detected,
             on_status=self._on_listener_status,
+            on_lure=self._on_lure_detected,
         )
         self.listener.start()
 
@@ -145,6 +148,22 @@ class App:
             log.info("Sent key press (WoW Forever focused)")
         else:
             log.info("Ignored - WoW Forever is not the focused window")
+
+    # --- Lure timer (listener thread detects the command; the stdlib
+    # Timer thread fires the expiry callback) ---
+    def _on_lure_detected(self, minutes: int) -> None:
+        if not window_guard.is_target_foreground(
+            self.config.get("target_process"), self.config.get("target_title")
+        ):
+            log.info("Ignored lure command (%d min) - WoW Forever is not focused", minutes)
+            return
+        log.info("Lure timer started: %d minutes", minutes)
+        sounds.play_heard()
+        self.lure_timer.start(minutes)
+
+    def _on_lure_expired(self) -> None:
+        log.info("Lure timer expired")
+        sounds.play_lure_expired()
 
     def _on_listener_status(self, status: str) -> None:
         self.root.after(0, lambda: self.tray.set_status(status))
@@ -182,6 +201,7 @@ class App:
     def _quit(self) -> None:
         if self.listener:
             self.listener.stop()
+        self.lure_timer.cancel()
         self.tray.stop()
         self.root.after(0, self.root.quit)
 
