@@ -17,8 +17,10 @@ from .listener import VoiceListener
 from .log import get_logger
 from .lure_timer import LureTimer
 from .main_window import MainWindow
+from .recast_reminder import RecastReminder
 from .settings_gui import SettingsWindow
 from . import sounds
+from . import speech
 from .tray import TrayApp
 from .version import APP_VERSION
 
@@ -31,6 +33,7 @@ class App:
         self.root = tk.Tk()
         self.listener: VoiceListener | None = None
         self.lure_timer = LureTimer(on_expire=self._on_lure_expired)
+        self.recast_reminder = RecastReminder(on_idle=self._on_recast_idle)
         self.tray = TrayApp(
             on_toggle_pause=self._toggle_pause,
             on_open_settings=self._open_settings_from_tray,
@@ -139,6 +142,7 @@ class App:
     def _on_keyword_detected(self, text: str) -> None:
         log.info("Keyword matched in: %s", text)
         sounds.play_heard()
+        self.recast_reminder.reset()
         if window_guard.is_target_foreground(
             self.config.get("target_process"), self.config.get("target_title")
         ):
@@ -148,6 +152,10 @@ class App:
             log.info("Sent key press (WoW Forever focused)")
         else:
             log.info("Ignored - WoW Forever is not the focused window")
+
+    def _on_recast_idle(self) -> None:
+        log.info("Keyword not heard in a while - reminding to recast")
+        speech.say("Recast")
 
     # --- Lure timer (listener thread detects the command; the stdlib
     # Timer thread fires the expiry callback) ---
@@ -197,11 +205,13 @@ class App:
             self.listener.resume()
         else:
             self.listener.pause()
+            self.recast_reminder.cancel()
 
     def _quit(self) -> None:
         if self.listener:
             self.listener.stop()
         self.lure_timer.cancel()
+        self.recast_reminder.cancel()
         self.tray.stop()
         self.root.after(0, self.root.quit)
 

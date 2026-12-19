@@ -6,4 +6,4 @@ whatever it says. A push to main that doesn't change this is a no-op for
 the release workflow.
 """
 
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.2.0"

@@ -7,6 +7,15 @@ numbers match GitHub release tags (e.g. version `1.0.0` is tagged
 This file is also bundled into the app itself - see "What's new" in the
 main window.
 
+## [1.2.0] - 2026-12-19
+
+### Added
+- Spoken "Recast" reminder: if 32 seconds pass without hearing your
+  fishing keyword again, the app says "Recast" out loud (via Windows'
+  built-in text-to-speech) so you notice a cast that quietly expired
+  without a bite. It keeps nudging every 32 seconds until you say your
+  keyword again.
+
 ## [1.1.0] - 2026-12-18
 
 ### Added

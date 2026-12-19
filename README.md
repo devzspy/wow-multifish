@@ -30,6 +30,10 @@ input method from "press a key" to "say a word."
    fishing lure, and the app will alert you with a distinct low tone when
    that buff is about to run out - so you know to reapply it without
    having to watch the clock yourself.
+6. If 32 seconds pass without hearing your keyword again, the app
+   speaks "Recast" out loud - a nudge for when a cast quietly expired
+   without a bite and you didn't notice. It keeps nudging every 32
+   seconds until you say your keyword again.
 
 Speech recognition runs **entirely offline** on your own PC (via
 [Vosk](https://alphacephei.com/vosk/)) - nothing you say is sent over the
@@ -115,6 +119,12 @@ settings, or quit.
   keyword) and, like the fishing keyword, only fires while WoW Forever is
   the focused window. Saying "lure" and the number as one phrase works
   more reliably than pausing between them.
+- **"Recast" plays even though I'm actively fishing.** Unlike the fishing
+  keyword and lure command, the recast reminder isn't gated to WoW being
+  focused, since it's just a spoken nudge with no game action attached -
+  it'll still speak up if you alt-tab away mid-cast. It only tracks time
+  since your keyword was last heard, so it has no way to know you're
+  still waiting on a bite rather than idle.
 - A rotating log file lives at
   `%LOCALAPPDATA%\WoWMultiFish\app.log` if you want to see exactly what was
   recognized and when.
